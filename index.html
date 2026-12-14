@@ -244,6 +244,7 @@ details.more[open] summary svg{transform:rotate(180deg)}
 .order button:first-child{border-left:0}
 .order button[aria-pressed="true"]{background:var(--red);color:#fff}
 .tb-row{display:flex;gap:8px}
+.order.view button{font-weight:800}
 .search{position:relative;flex:1;min-width:0}
 .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted);pointer-events:none}
 .search input{width:100%;height:42px;padding:0 36px 0 38px;background:var(--bg2);border:1px solid var(--line2);border-radius:4px;font-size:.9375rem}
@@ -407,6 +408,7 @@ details.more[open] summary svg{transform:rotate(180deg)}
 
   <main class="main" id="main">
     <div class="toolbar" id="toolbar">
+      <div class="order view" id="view" role="group" aria-label="Widok"></div>
       <div class="order" id="order" role="group" data-i18n-aria="orderLbl" aria-label="Kolejność oglądania"></div>
       <div class="tb-row">
         <div class="search" id="searchBox"><label class="vh" for="q" data-i18n="searchLbl">Szukaj tytułu</label>
@@ -789,8 +791,8 @@ pl:{
     "Resztę włączysz w filtrach, pakiet po pakiecie. Na liście takie tytuły mają etykietę „warto” albo „na kiedyś”, a szukajka podpowie, w którym pakiecie leży konkretny tytuł.",
     "Twoje odhaczone pozycje zostały na miejscu."],
   newOk:"Jasne",
-  fAll:"Wszystko z włączonych pakietów", fStar:"Kluczowe przed Doomsday", fOff:"Oficjalna lista Disney+", fPlan:"Mój plan przed Doomsday",
-  hPlan:"Wszystkie filmy MCU, Loki, WandaVision, Falcon i Zimowy Żołnierz, sześć filmów X-Men i Deadpoola, pięć starszych Spider-Manów, One-Shoty i mikro-serie, świąteczny specjal Strażników i nowe sceny z Encore. Bez reszty seriali.",
+  fAll:"Wszystko z włączonych pakietów", fStar:"Kluczowe przed Doomsday", fOff:"Oficjalna lista Disney+", fPlan:"Mój plan przed Doomsday", viewPlan:"Mój plan przed Doomsday", viewAll:"Pełna lista",
+  hPlan:"Wszystkie filmy MCU, seriale, na których budują filmy (WandaVision, Falcon i Zimowy Żołnierz, Loki, Hawkeye, Ms. Marvel, Agatha, VisionQuest), osiem filmów X-Men i Deadpoola, pięć starszych Spider-Manów, One-Shoty i mikro-serie, świąteczny specjal Strażników i nowe sceny z Encore. Bez reszty seriali.",
   hAll:"Pełna lista z wybranych pakietów.",
   hStar:"Krótsza ścieżka: tytuły, które najbardziej liczą się przed Avengers: Doomsday. Zawiera całą listę Disney+.",
   hOff:"Kolekcja Disney+ „Countdown to Avengers: Doomsday” z sierpnia 2026: 15 tytułów, plus dodany później Endgame: Encore. Loki ma tu dwie pozycje, po jednej na sezon.",
@@ -853,8 +855,8 @@ en:{
     "Turn the rest on in the filters, pack by pack. In the list those titles are labeled “worth it” or “someday”, and search tells you which pack a title lives in.",
     "Everything you've checked off is still there."],
   newOk:"Got it",
-  fAll:"Everything in your packs", fStar:"Key before Doomsday", fOff:"Official Disney+ list", fPlan:"My plan before Doomsday",
-  hPlan:"Every MCU film, Loki, WandaVision, Falcon and the Winter Soldier, six X-Men and Deadpool films, five older Spider-Man films, the One-Shots and web shorts, the Guardians Holiday Special and the new Encore scenes. No other series.",
+  fAll:"Everything in your packs", fStar:"Key before Doomsday", fOff:"Official Disney+ list", fPlan:"My plan before Doomsday", viewPlan:"My plan before Doomsday", viewAll:"Full list",
+  hPlan:"Every MCU film, the series films build on (WandaVision, Falcon and the Winter Soldier, Loki, Hawkeye, Ms. Marvel, Agatha, VisionQuest), eight X-Men and Deadpool films, five older Spider-Man films, the One-Shots and web shorts, the Guardians Holiday Special and the new Encore scenes. No other series.",
   hAll:"The full list from the packs you picked.",
   hStar:"The short path: the titles that matter most before Avengers: Doomsday. It includes the whole Disney+ list.",
   hOff:"Disney+'s “Countdown to Avengers: Doomsday” collection from August 2026: 15 titles, plus the later-added Endgame: Encore. Loki takes two rows, one per season.",
@@ -1008,7 +1010,7 @@ function targetName(){ return state.target==="custom" ? fmtDate(targetYmd()) : B
 /* ================= ZBIORY ================= */
 function inPacks(i){return state.packs[i.pack];}
 const PLAN=new Set(DATA.filter(function(i){return (i.pack==="mcu"&&i.typ==="film")||i.pack==="oneshots";}).map(function(i){return i.id;})
-  .concat("gotghs wv faws loki1 loki2 xm1 x2 dofp dp1 logan dp2 sm1 sm2 sm3 tasm tasm2".split(" ")));
+  .concat("gotghs wv faws loki1 loki2 hawkeye msm agatha vq xm1 x2 x3 xfc dofp dp1 logan dp2 sm1 sm2 sm3 tasm tasm2".split(" ")));
 function inFocus(i){return state.focus==="all"||(state.focus==="star"&&i.star)||(state.focus==="off"&&i.off)||(state.focus==="plan"&&PLAN.has(i.id));}
 function inTypes(i){return state.types[i.typ];}
 function base(){return DATA.filter(function(i){return inPacks(i)&&inFocus(i)&&inTypes(i);});}
@@ -1249,6 +1251,8 @@ function renderStats(P){
 }
 function renderToolbar(){
   const t=L();
+  $("view").innerHTML=[["plan",t.viewPlan],["all",t.viewAll]].map(function(v){const on=v[0]==="plan"?state.focus==="plan":state.focus!=="plan";
+    return '<button data-act="focus" data-f="'+v[0]+'" aria-pressed="'+on+'">'+esc(v[1])+'</button>';}).join("");
   $("order").innerHTML=[["rec",t.modeRec],["prem",t.modePrem],["chr",t.modeChr]].map(function(m){return '<button data-act="mode" data-m="'+m[0]+'" aria-pressed="'+(state.mode===m[0])+'">'+esc(m[1])+'</button>';}).join("");
   $("orderHint").textContent=state.mode==="prem"?t.hintPrem:(state.mode==="chr"?t.hintChr:t.hintRec);
 }
@@ -1418,7 +1422,7 @@ document.addEventListener("click",function(e){
     case "pack": { const k=el.getAttribute("data-k"); state.packs[k]=!state.packs[k]; save(); renderAll(); break; }
     case "pack-on": { const k=el.getAttribute("data-k"); if(k in state.packs){ state.packs[k]=true; save(); renderAll(); } break; }
     case "focus": state.focus=el.getAttribute("data-f");
-      if(state.focus==="plan"){ ["mcu","fox","sony","oneshots"].forEach(function(k){state.packs[k]=true;}); ["film","serial","special","short"].forEach(function(k){state.types[k]=true;}); }
+      if(state.focus==="plan"){ state.mode="rec"; ["mcu","fox","sony","oneshots"].forEach(function(k){state.packs[k]=true;}); ["film","serial","special","short"].forEach(function(k){state.types[k]=true;}); }
       save(); renderAll(); break;
     case "type": { const k=el.getAttribute("data-t"); state.types[k]=!state.types[k]; if(!Object.keys(TYPES).some(function(x){return state.types[x];})) state.types[k]=true; save(); renderAll(); break; }
     case "notes": state.notes=el.getAttribute("data-n"); save(); renderAll(); break;
